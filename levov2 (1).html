@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:       #F7F6F3;
+  --bg2:      #EFEDE8;
+  --border:   #E0DDD7;
+  --muted:    #B2AA9F;
+  --sub:      #8A8278;
+  --text:     #1C1A17;
+  --idea:     #5A7A5C;
+  --task:     #4A6882;
+  --done:     #C0B8B0;
+  --archived: #9A9288;
+  --coin:     #B8975A;
+}
+
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* ── SCREENS ── */
+.screen{min-height:100vh;display:none;flex-direction:column;will-change:opacity,transform}
+.screen.active{display:flex;animation:screenEnter .32s cubic-bezier(.22,1,.36,1) both}
+.screen.leaving{animation:screenLeave .18s ease forwards;pointer-events:none}
+
+@keyframes screenEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes screenLeave{to{opacity:0;transform:translateY(-8px)}}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 2.5rem;border-bottom:1px solid var(--border)}
+.topbar-left{display:flex;align-items:center;gap:1.25rem}
+.wordmark{font-family:'Lora',serif;font-size:14px;letter-spacing:.04em;color:var(--sub);user-select:none;transition:color .2s;cursor:pointer}
+.wordmark:hover{color:var(--text)}
+
+/* ── COIN BALANCE ── */
+.coin-balance{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);font-weight:400;cursor:pointer;transition:color .2s;user-select:none}
+.coin-balance:hover{color:var(--sub)}
+.coin-icon{font-size:13px;line-height:1;transition:transform .3s}
+.coin-balance:hover .coin-icon{transform:rotate(12deg)}
+.coin-value{font-weight:500;color:var(--coin);transition:color .2s,transform .2s}
+.coin-anim{animation:coinPop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes coinPop{0%,100%{transform:scale(1)}50%{transform:scale(1.4)}}
+
+.topbar-right{display:flex;align-items:center;gap:1rem}
+
+.body{flex:1;padding:3rem 2.5rem;max-width:640px;margin:0 auto;width:100%;display:flex;flex-direction:column}
+
+/* ── DUMP ── */
+.dump-heading{font-family:'Lora',serif;font-size:clamp(22px,5vw,36px);font-weight:400;line-height:1.2;margin-bottom:.35rem}
+.dump-heading em{font-style:italic;color:var(--sub)}
+.dump-sub{font-size:13px;color:var(--muted);margin-bottom:2.5rem;line-height:1.7}
+
+#dump-area{
+  flex:1;width:100%;min-height:240px;
+  background:transparent;border:none;
+  border-top:1px solid var(--border);
+  resize:none;outline:none;
+  font-family:'Inter',sans-serif;font-size:15px;font-weight:300;
+  color:var(--text);line-height:1.9;padding:1.25rem 0;
+  caret-color:var(--sub);
+  transition:border-color .25s;
+}
+#dump-area:focus{border-top-color:var(--sub)}
+#dump-area::placeholder{color:var(--muted);transition:opacity .3s}
+#dump-area:focus::placeholder{opacity:.5}
+
+.dump-foot{display:flex;align-items:center;justify-content:space-between;padding-top:1.25rem;border-top:1px solid var(--border);margin-top:1rem}
+#line-count{font-size:12px;color:var(--muted);transition:color .2s}
+
+/* ── BUTTONS ── */
+.btn{font-family:'Inter',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border-radius:4px;letter-spacing:.02em;transition:opacity .15s,background .15s,color .15s,border-color .15s,transform .1s}
+.btn:active{transform:scale(.96)}
+
+.btn-primary{
+  background:var(--text);color:var(--bg);border:none;padding:10px 26px;
+  position:relative;overflow:hidden;
+}
+.btn-primary:not(:disabled):hover{opacity:.82}
+.btn-primary:disabled{opacity:.22;cursor:not-allowed;transform:none}
+.btn-primary.enabled-just{animation:btnAppear .3s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes btnAppear{from{opacity:.22;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+
+/* ripple */
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.25);transform:scale(0);animation:rippleAnim .5s linear;pointer-events:none}
+@keyframes rippleAnim{to{transform:scale(4);opacity:0}}
+
+.btn-ghost{background:transparent;color:var(--sub);border:1px solid var(--border);padding:8px 18px}
+.btn-ghost:hover{border-color:var(--muted);color:var(--text)}
+
+/* ── FLOATING NEW THOUGHT BUTTON ── */
+#fab-new{
+  position:fixed;bottom:2rem;right:2rem;
+  width:46px;height:46px;
+  background:var(--text);color:var(--bg);
+  border:none;border-radius:50%;
+  font-size:22px;font-weight:300;line-height:1;
+  cursor:pointer;z-index:50;
+  display:none;align-items:center;justify-content:center;
+  box-shadow:0 4px 18px rgba(28,26,23,.18);
+  transition:opacity .2s,transform .2s,box-shadow .2s;
+}
+#fab-new:hover{opacity:.85;transform:scale(1.07);box-shadow:0 6px 22px rgba(28,26,23,.22)}
+#fab-new:active{transform:scale(.93)}
+#fab-new.visible{display:flex;animation:fabIn .3s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes fabIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+.fab-icon{font-size:18px;margin-top:-1px}
+
+/* ── RESULTS ── */
+.results-title{font-family:'Lora',serif;font-size:clamp(20px,4vw,30px);font-weight:400;line-height:1.2;margin-bottom:2rem}
+.results-title em{font-style:italic;color:var(--sub)}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.75rem;position:relative}
+.tab{padding:9px 16px;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:1.5px solid transparent;margin-bottom:-1px;user-select:none;transition:color .2s}
+.tab.active{color:var(--text);border-bottom-color:var(--text)}
+.badge{display:inline-block;font-size:10px;background:var(--bg2);color:var(--muted);padding:1px 7px;border-radius:20px;margin-left:5px;font-weight:400;transition:background .2s,color .2s,transform .2s}
+.tab.active .badge{background:var(--text);color:var(--bg)}
+.badge.pop{animation:badgePop .28s cubic-bezier(.34,1.56,.64,1)}
+@keyframes badgePop{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+
+/* ── LISTS ── */
+.col{display:none;flex-direction:column}
+.col.active{display:flex}
+
+/* ── CARD ── */
+.card{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:12px 6px;border-bottom:1px solid var(--border);
+  border-left:2px solid transparent;
+  transition:border-left-color .2s, background .15s;
+  animation:cardIn .28s cubic-bezier(.22,1,.36,1) both;
+  will-change:opacity,transform;
+  border-radius:0 3px 3px 0;
+}
+.card:last-child{border-bottom:none}
+.card:hover{border-left-color:var(--border);background:rgba(0,0,0,.012)}
+
+@keyframes cardIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+.card.removing{
+  animation:cardOut .22s ease forwards;
+  overflow:hidden;pointer-events:none;
+}
+@keyframes cardOut{
+  0%{opacity:1;max-height:80px;padding-top:12px;padding-bottom:12px;margin-top:0}
+  100%{opacity:0;max-height:0;padding-top:0;padding-bottom:0;border-bottom-width:0}
+}
+
+.card.flipping{animation:cardFlip .28s ease}
+@keyframes cardFlip{
+  0%  {opacity:1;transform:translateX(0)}
+  40% {opacity:0;transform:translateX(-10px)}
+  60% {opacity:0;transform:translateX(10px)}
+  100%{opacity:1;transform:translateX(0)}
+}
+
+/* ── CHECKBOX ── */
+.cb{
+  width:15px;height:15px;flex-shrink:0;margin-top:3px;
+  border:1.5px solid var(--border);border-radius:3px;
+  cursor:pointer;position:relative;
+  transition:border-color .15s,background .15s,transform .1s;
+}
+.cb:hover{border-color:var(--task);transform:scale(1.1)}
+.cb.checked{background:var(--task);border-color:var(--task)}
+.cb.checked::after{
+  content:'';position:absolute;top:1.5px;left:3.5px;
+  width:4px;height:7px;border:1.5px solid #fff;
+  border-top:none;border-left:none;transform:rotate(45deg);
+}
+.cb.bounce{animation:cbBounce .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes cbBounce{
+  0%  {transform:scale(1)}
+  40% {transform:scale(1.4)}
+  70% {transform:scale(.88)}
+  100%{transform:scale(1)}
+}
+
+/* ── THOUGHT BUBBLE (replaces dot) ── */
+.thought-bubble{width:16px;height:16px;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;opacity:.6;transition:opacity .2s,transform .2s}
+.thought-bubble svg{width:14px;height:14px;fill:var(--idea)}
+.card:hover .thought-bubble{opacity:1;transform:scale(1.15)}
+
+/* ── CARD TEXT ── */
+.card-text{flex:1;font-size:14px;font-weight:300;color:var(--text);line-height:1.65;word-break:break-word;transition:color .25s,text-decoration .1s}
+.card.done .card-text{color:var(--done);text-decoration:line-through}
+.card.done-anim .card-text{animation:strikeThrough .3s ease .1s both}
+@keyframes strikeThrough{from{text-decoration:none}to{text-decoration:line-through}}
+
+/* archived */
+.card.archived .card-text{color:var(--muted);font-style:italic}
+
+/* ── ACTIONS ── */
+.card-actions{display:flex;align-items:center;gap:3px;flex-shrink:0;margin-top:1px;opacity:0;transform:translateX(4px);transition:opacity .15s,transform .15s}
+.card:hover .card-actions{opacity:1;transform:translateX(0)}
+
+.btn-flip{
+  background:none;border:1px solid var(--border);color:var(--muted);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:10px;font-weight:400;
+  padding:2px 7px;border-radius:20px;line-height:1.6;white-space:nowrap;
+  transition:border-color .15s,color .15s,background .15s,transform .1s;
+}
+.btn-flip:hover{border-color:var(--sub);color:var(--text);background:var(--bg2);transform:scale(1.05)}
+.btn-flip:active{transform:scale(.95)}
+
+.btn-idea-state{
+  background:none;border:1px solid var(--border);color:var(--muted);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:10px;font-weight:400;
+  padding:2px 7px;border-radius:20px;line-height:1.6;white-space:nowrap;
+  transition:border-color .15s,color .15s,background .15s,transform .1s;
+}
+.btn-idea-state:hover{border-color:var(--sub);color:var(--text);background:var(--bg2);transform:scale(1.05)}
+.btn-idea-state:active{transform:scale(.95)}
+
+.card-del{
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  font-size:15px;line-height:1;padding:1px 3px;
+  transition:color .12s,transform .1s;
+}
+.card-del:hover{color:#c05050;transform:scale(1.15)}
+.card-del:active{transform:scale(.9)}
+
+/* ── COMPLETE ALL TASKS BUTTON ── */
+.complete-all-row{display:flex;justify-content:flex-end;margin-bottom:.85rem;min-height:22px}
+.btn-complete-all{
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:11px;font-weight:400;
+  padding:3px 0;letter-spacing:.01em;
+  transition:color .15s;
+  display:none;
+}
+.btn-complete-all.visible{display:block}
+.btn-complete-all:hover{color:var(--task)}
+
+/* ── EMPTY ── */
+.empty{padding:2.5rem 0;text-align:center;font-family:'Lora',serif;font-style:italic;font-size:14px;color:var(--muted);animation:cardIn .3s ease both}
+
+/* ── STATS ── */
+.stats{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid var(--border);display:flex;gap:2rem;transition:opacity .3s}
+.stat{font-size:12px;color:var(--muted);transition:color .3s}
+.stat b{font-weight:500;margin-right:3px;transition:color .3s}
+.stat.all-done b{color:var(--idea)}
+.stat.all-done{color:var(--idea)}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:1.5rem;left:50%;
+  transform:translateX(-50%) translateY(60px);
+  background:var(--text);color:var(--bg);
+  font-size:12px;padding:7px 16px;border-radius:4px;
+  transition:transform .26s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;z-index:99;white-space:nowrap;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ── HISTORY SCREEN ── */
+.history-title{font-family:'Lora',serif;font-size:clamp(20px,4vw,30px);font-weight:400;line-height:1.2;margin-bottom:2rem}
+.history-title em{font-style:italic;color:var(--sub)}
+
+.history-section{margin-bottom:2rem}
+.history-section-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem;font-weight:500;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;padding-bottom:.5rem;border-bottom:1px solid transparent;transition:border-color .2s,color .2s}
+.history-section-label:hover{color:var(--sub)}
+.history-section-label::after{content:'▾';font-size:11px;color:var(--border);transition:transform .22s cubic-bezier(.22,1,.36,1),color .2s;display:inline-block}
+.history-section-label:hover::after{color:var(--muted)}
+.history-section.collapsed .history-section-label{margin-bottom:0;border-bottom-color:var(--border)}
+.history-section.collapsed .history-section-label::after{transform:rotate(-90deg)}
+.history-section.collapsed > div{display:none}
+
+.history-card{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 6px;border-bottom:1px solid var(--border);
+  animation:cardIn .25s cubic-bezier(.22,1,.36,1) both;
+}
+.history-card:last-child{border-bottom:none}
+.history-card-text{flex:1;font-size:13px;font-weight:300;color:var(--muted);line-height:1.6;word-break:break-word}
+.history-card-meta{font-size:11px;color:var(--border);flex-shrink:0;margin-top:2px}
+.history-tag{
+  font-size:10px;padding:1px 7px;border-radius:20px;
+  font-weight:400;flex-shrink:0;margin-top:3px;
+}
+.history-tag.done-tag{background:rgba(74,104,130,.1);color:var(--task)}
+.history-tag.archived-tag{background:var(--bg2);color:var(--archived)}
+.history-empty{padding:2rem 0;text-align:center;font-family:'Lora',serif;font-style:italic;font-size:14px;color:var(--muted)}
+
+/* ── DASHBOARD SCREEN ── */
+.dash-title{font-family:'Lora',serif;font-size:clamp(20px,4vw,30px);font-weight:400;line-height:1.2;margin-bottom:.4rem}
+.dash-title em{font-style:italic;color:var(--sub)}
+.dash-sub{font-size:13px;color:var(--muted);margin-bottom:2.5rem;line-height:1.7}
+
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:2rem}
+.dash-card{
+  background:var(--bg2);border-radius:6px;
+  padding:1.1rem 1.25rem;
+  border:1px solid var(--border);
+  transition:background .2s;
+}
+.dash-card:hover{background:#eae8e3}
+.dash-number{font-family:'Lora',serif;font-size:clamp(26px,6vw,38px);font-weight:400;line-height:1;margin-bottom:.3rem;color:var(--text)}
+.dash-number.accent-task{color:var(--task)}
+.dash-number.accent-idea{color:var(--idea)}
+.dash-number.accent-coin{color:var(--coin)}
+.dash-label{font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.02em}
+
+.dash-divider{border:none;border-top:1px solid var(--border);margin:1.5rem 0}
+
+.dash-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border)}
+.dash-row:last-child{border-bottom:none}
+.dash-row-label{font-size:13px;color:var(--sub);font-weight:300}
+.dash-row-value{font-size:13px;font-weight:500;color:var(--text)}
+
+.dash-sparkline{margin-top:2rem}
+.dash-sparkline-label{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.75rem;font-weight:500}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── NAV BACK LINK ── */
+.nav-back{font-size:12px;color:var(--muted);cursor:pointer;transition:color .2s;user-select:none;padding:2px 0}
+.nav-back:hover{color:var(--text)}
+
+/* ── COIN TOOLTIP ── */
+#coin-tip{
+  position:fixed;top:3.5rem;right:2.5rem;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:6px;padding:.7rem 1rem;
+  font-size:12px;color:var(--sub);
+  line-height:1.7;z-index:80;
+  opacity:0;pointer-events:none;
+  transform:translateY(-6px);
+  transition:opacity .2s,transform .2s;
+  white-space:nowrap;
+}
+#coin-tip.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- DUMP -->
+<div id="screen-dump" class="screen active">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="wordmark" id="wm-dump">levo</span>
+    </div>
+    <div class="topbar-right">
+      <div class="coin-balance" id="coin-dump" title="Moedas">
+        <span class="coin-icon">◈</span>
+        <span class="coin-value" id="coin-val-dump">0</span>
+      </div>
+    </div>
+  </div>
+  <div class="body">
+    <p class="dump-heading">O que está<br>na sua <em>cabeça agora?</em></p>
+    <p class="dump-sub">Escreva tudo sem filtro — ideias, tarefas, preocupações.<br>Uma linha por pensamento ajuda, mas não é obrigatório.</p>
+    <textarea id="dump-area" placeholder="Começa aqui…"></textarea>
+    <div class="dump-foot">
+      <span id="line-count">–</span>
+      <button class="btn btn-primary" id="btn-release" disabled>Soltar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTADOS -->
+<div id="screen-results" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="wordmark" id="wm-results">levo</span>
+    </div>
+    <div class="topbar-right">
+      <div class="coin-balance" id="coin-results">
+        <span class="coin-icon">◈</span>
+        <span class="coin-value" id="coin-val-results">0</span>
+      </div>
+      <button class="btn btn-ghost" id="btn-history" style="font-size:12px;padding:7px 14px">Histórico</button>
+      <button class="btn btn-ghost" id="btn-dash" style="font-size:12px;padding:7px 14px">Dashboard</button>
+    </div>
+  </div>
+  <div class="body">
+    <p class="results-title">Tudo no <em>seu lugar.</em></p>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="tarefas">Tarefas <span class="badge" id="c-tarefas">0</span></div>
+      <div class="tab" data-tab="ideias">Ideias <span class="badge" id="c-ideias">0</span></div>
+      <div class="tab" data-tab="todos">Todos <span class="badge" id="c-todos">0</span></div>
+    </div>
+
+    <div class="complete-all-row">
+      <button class="btn-complete-all" id="btn-complete-all">concluir todas as tarefas ✓</button>
+    </div>
+
+    <div id="col-tarefas" class="col active"></div>
+    <div id="col-ideias"  class="col"></div>
+    <div id="col-todos"   class="col"></div>
+
+    <div class="stats">
+      <div class="stat"><b id="s-total">0</b> itens</div>
+      <div class="stat" id="stat-done"><b id="s-done">0</b> concluídas</div>
+      <div class="stat"><b id="s-ideas">0</b> ideias</div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTÓRICO -->
+<div id="screen-history" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="wordmark" id="wm-history">levo</span>
+      <span class="nav-back" id="back-history">← voltar</span>
+    </div>
+    <div class="topbar-right">
+      <div class="coin-balance">
+        <span class="coin-icon">◈</span>
+        <span class="coin-value" id="coin-val-history">0</span>
+      </div>
+    </div>
+  </div>
+  <div class="body">
+    <p class="history-title">O que já <em>passou por aqui.</em></p>
+    <div id="history-done-section" class="history-section">
+      <p class="history-section-label" id="history-done-label">Concluídas</p>
+      <div id="history-done-list"></div>
+    </div>
+    <div id="history-arch-section" class="history-section">
+      <p class="history-section-label" id="history-arch-label">Arquivadas</p>
+      <div id="history-arch-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="screen-dash" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="wordmark" id="wm-dash">levo</span>
+      <span class="nav-back" id="back-dash">← voltar</span>
+    </div>
+    <div class="topbar-right">
+      <div class="coin-balance">
+        <span class="coin-icon">◈</span>
+        <span class="coin-value" id="coin-val-dash">0</span>
+      </div>
+    </div>
+  </div>
+  <div class="body">
+    <p class="dash-title">Seu <em>panorama.</em></p>
+    <p class="dash-sub">Um olhar sobre tudo que passou pelo Levo.</p>
+
+    <div class="dash-grid">
+      <div class="dash-card">
+        <div class="dash-number accent-task" id="d-tasks">0</div>
+        <div class="dash-label">tarefas criadas</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-number accent-idea" id="d-ideas">0</div>
+        <div class="dash-label">ideias criadas</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-number" id="d-done">0</div>
+        <div class="dash-label">concluídas</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-number accent-coin" id="d-coins">0</div>
+        <div class="dash-label">moedas ganhas</div>
+      </div>
+    </div>
+
+    <div class="dash-row">
+      <span class="dash-row-label">Ativas agora</span>
+      <span class="dash-row-value" id="d-active">0</span>
+    </div>
+    <div class="dash-row">
+      <span class="dash-row-label">Arquivadas</span>
+      <span class="dash-row-value" id="d-archived">0</span>
+    </div>
+    <div class="dash-row">
+      <span class="dash-row-label">Removidas</span>
+      <span class="dash-row-value" id="d-deleted">0</span>
+    </div>
+    <div class="dash-row">
+      <span class="dash-row-label">Ideias realizadas</span>
+      <span class="dash-row-value" id="d-ideas-done">0</span>
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button id="fab-new" title="Novo pensamento">
+  <span class="fab-icon">＋</span>
+</button>
+
+<div id="coin-tip">
+  <b style="color:var(--coin)">◈ moedas</b><br>
+  +1 ao criar · +10 ao concluir
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── SOM ──────────────────────────────────────────────────────
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function tone(ctx, freq, start, dur, vol) {
+  const osc  = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(vol, start + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + dur);
+}
+function playCheck() {
+  try {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+    tone(ctx, 523.25, t,        0.55, 0.07);
+    tone(ctx, 659.25, t + 0.07, 0.55, 0.06);
+    tone(ctx, 783.99, t + 0.13, 0.65, 0.05);
+  } catch(e) {}
+}
+function playUncheck() {
+  try {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+    tone(ctx, 440, t, 0.25, 0.04);
+  } catch(e) {}
+}
+function playCoin() {
+  try {
+    const ctx = getCtx();
+    const t = ctx.currentTime;
+    tone(ctx, 880, t,       0.18, 0.05);
+    tone(ctx, 1108, t+0.09, 0.22, 0.04);
+  } catch(e) {}
+}
+
+// ── CLASSIFICADOR ─────────────────────────────────────────────
+const IDEA_VERBS = ['imaginar','sonhar','explorar','conceber','idealizar','inventar','refletir','contemplar','visualizar','esboçar','rascunhar','especular','questionar','criar','desenvolver','projetar','desenhar','escrever sobre','pensar em','pensar sobre','filosofar'];
+const TASK_VERBS = ['fazer','comprar','ligar','pagar','enviar','agendar','organizar','limpar','arrumar','confirmar','verificar','responder','cancelar','renovar','imprimir','buscar','pegar','levar','trazer','avisar','instalar','atualizar','deletar','solicitar','reparar','consertar','chamar','reservar','contratar','devolver','entregar','retirar','protocolar','marcar','terminar','acabar','revisar','preparar','postar','publicar','editar','assinar','seguir'];
+const TASK_PHRASES = [/\bprecis[oa]?\b/i,/\btenho (que|de)\b/i,/\bdevo\b/i,/\btem (que|de)\b/i,/\bnão (esquecer|esqueça)\b/i,/\btemos que\b/i];
+const IDEA_PHRASES = [/\be se\b/i,/\bque tal\b/i,/\bpoderia\b/i,/\bteria\b/i,/\bimagina\b/i,/\btalvez\b/i,/\bseria (legal|incrível|ótimo|bom|interessante|possível|bacana)\b/i,/\bideia\b/i,/\binsight\b/i,/\bsonho\b/i,/\bcuriosidade\b/i,/\bestou (pensando|imaginando)\b/i,/\bestava (pensando|imaginando)\b/i];
+
+function classify(line) {
+  const t = line.trim().toLowerCase();
+  if (!t) return null;
+  let ts = 0, is = 0;
+  for (const v of IDEA_VERBS) { if (t.startsWith(v)) { is += 4; break; } }
+  for (const v of TASK_VERBS) { if (t.startsWith(v)) { ts += 4; break; } }
+  for (const re of TASK_PHRASES) if (re.test(t)) ts += 2;
+  for (const re of IDEA_PHRASES) if (re.test(t)) is += 2;
+  if (/[?…]/.test(t)) is++;
+  if (ts === 0 && is === 0 && /^[a-záàãâéêíóôõúç]{3,}(ar|er|ir)\b/i.test(t)) ts += 2;
+  return ts > is ? 'tarefa' : 'ideia';
+}
+
+function splitThoughts(raw) {
+  return raw.split(/\n+/).flatMap(l => l.split(/(?<=[.!])\s+(?=[A-ZÁÀÃÂÉÊÍÓÔÕÚÇ])/)).map(l => l.trim()).filter(l => l.length > 2);
+}
+
+// ── STORAGE ───────────────────────────────────────────────────
+const KEY       = 'levo_v2';
+const KEY_HIST  = 'levo_history_v2';
+const KEY_STATS = 'levo_stats_v2';
+
+function load()      { try { return JSON.parse(localStorage.getItem(KEY)||'[]'); }       catch { return []; } }
+function loadHist()  { try { return JSON.parse(localStorage.getItem(KEY_HIST)||'[]'); }  catch { return []; } }
+function loadStats() { try { return JSON.parse(localStorage.getItem(KEY_STATS)||'{}'); } catch { return {}; } }
+function save(d)      { localStorage.setItem(KEY,       JSON.stringify(d)); }
+function saveHist(d)  { localStorage.setItem(KEY_HIST,  JSON.stringify(d)); }
+function saveStats(d) { localStorage.setItem(KEY_STATS, JSON.stringify(d)); }
+
+// ── STATE ─────────────────────────────────────────────────────
+let entries   = load();
+let history   = loadHist();   // concluídas e arquivadas
+let stats     = { created: 0, deleted: 0, ...loadStats() };
+let activeTab = 'tarefas';
+let prevCounts = { ideias: -1, tarefas: -1, todos: -1 };
+let prevScreen = 'results'; // to know where to go back from history/dash
+
+const $ = id => document.getElementById(id);
+
+// ── COINS ─────────────────────────────────────────────────────
+function getCoins() {
+  const done    = history.filter(h => h.status === 'done').length;
+  const created = stats.created || 0;
+  return created + (done * 10);
+}
+
+function updateCoinDisplays() {
+  const val = getCoins();
+  ['coin-val-dump','coin-val-results','coin-val-history','coin-val-dash'].forEach(id => {
+    const el = $(id);
+    if (el) el.textContent = val;
+  });
+}
+
+function animateCoin() {
+  playCoin();
+  document.querySelectorAll('.coin-value').forEach(el => {
+    el.classList.remove('coin-anim');
+    void el.offsetWidth;
+    el.classList.add('coin-anim');
+    el.addEventListener('animationend', () => el.classList.remove('coin-anim'), { once: true });
+  });
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function render() {
+  const active = entries.filter(e => !e.archived);
+  const ideas  = active.filter(e => e.type === 'ideia');
+  const tasks  = active.filter(e => e.type === 'tarefa');
+  const done   = tasks.filter(e => e.done).length;
+  const taskCount = tasks.length;
+
+  function maybePopBadge(id, key, val) {
+    const el = $(id);
+    const old = prevCounts[key];
+    el.textContent = val;
+    if (old !== -1 && old !== val) popBadge(el);
+    prevCounts[key] = val;
+  }
+
+  maybePopBadge('c-ideias',  'ideias',  ideas.length);
+  maybePopBadge('c-tarefas', 'tarefas', taskCount);
+  maybePopBadge('c-todos',   'todos',   active.length);
+
+  $('s-total').textContent = active.length;
+  $('s-done').textContent  = done;
+  $('s-ideas').textContent = ideas.length;
+
+  const statDone = $('stat-done');
+  const allDone  = taskCount > 0 && done === taskCount;
+  statDone.classList.toggle('all-done', allDone);
+
+  // Complete-all button
+  const btnCA = $('btn-complete-all');
+  const incompleteTasks = tasks.filter(t => !t.done);
+  btnCA.classList.toggle('visible', incompleteTasks.length > 1);
+
+  renderCol('col-tarefas', tasks);
+  renderCol('col-ideias',  ideas);
+  renderCol('col-todos',   active);
+
+  updateCoinDisplays();
+}
+
+// SVG thought bubble
+const BUBBLE_SVG = `<svg viewBox="0 0 16 14" xmlns="http://www.w3.org/2000/svg"><ellipse cx="7.5" cy="6" rx="6" ry="4.5"/><circle cx="3.5" cy="11.5" r="1.2"/><circle cx="1.8" cy="13.3" r=".75"/></svg>`;
+
+function renderCol(colId, list) {
+  const col = $(colId);
+  col.innerHTML = '';
+  if (!list.length) {
+    col.innerHTML = '<p class="empty">nada aqui ainda.</p>';
+    return;
+  }
+  list.forEach((e, i) => {
+    const div = document.createElement('div');
+    div.className = 'card' + (e.done ? ' done' : '') + (e.archived ? ' archived' : '');
+    div.style.animationDelay = (i * 28) + 'ms';
+
+    const isTask = e.type === 'tarefa';
+    const flipLabel = isTask ? '→ ideia' : '→ tarefa';
+
+    let left, extraActions;
+    if (isTask) {
+      left = `<div class="cb${e.done?' checked':''}" data-action="toggle" data-id="${e.id}"></div>`;
+      extraActions = '';
+    } else {
+      left = `<div class="thought-bubble">${BUBBLE_SVG}</div>`;
+      // idea state buttons
+      if (!e.ideaDone && !e.archived) {
+        extraActions = `
+          <button class="btn-idea-state" data-action="idea-done"     data-id="${e.id}">realizada</button>
+          <button class="btn-idea-state" data-action="idea-archive"  data-id="${e.id}">arquivar</button>`;
+      } else {
+        extraActions = '';
+      }
+    }
+
+    div.innerHTML = `
+      ${left}
+      <div class="card-text">${esc(e.text)}</div>
+      <div class="card-actions">
+        ${extraActions}
+        <button class="btn-flip" data-action="flip" data-id="${e.id}">${flipLabel}</button>
+        <button class="card-del" data-action="del"  data-id="${e.id}" title="remover">×</button>
+      </div>`;
+    col.appendChild(div);
+  });
+}
+
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function popBadge(el) {
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+  el.addEventListener('animationend', () => el.classList.remove('pop'), { once: true });
+}
+
+// ── HISTORY RENDER ──────────────────────────────────────────
+function renderHistory() {
+  const doneItems = history.filter(h => h.status === 'done');
+  const archItems = history.filter(h => h.status === 'archived');
+
+  $('history-done-label').textContent = `Concluídas (${doneItems.length})`;
+  $('history-arch-label').textContent = `Arquivadas (${archItems.length})`;
+
+  const doneList = $('history-done-list');
+  const archList = $('history-arch-list');
+  $('history-done-section').style.display = '';
+  $('history-arch-section').style.display = '';
+
+  doneList.innerHTML = '';
+  if (!doneItems.length) {
+    doneList.innerHTML = '<p class="history-empty">nenhuma ainda.</p>';
+  } else {
+    doneItems.slice().reverse().forEach((h, i) => {
+      const d = document.createElement('div');
+      d.className = 'history-card';
+      d.style.animationDelay = (i * 20) + 'ms';
+      const tag = h.type === 'tarefa'
+        ? `<span class="history-tag done-tag">tarefa</span>`
+        : `<span class="history-tag done-tag">ideia</span>`;
+      d.innerHTML = `${tag}<div class="history-card-text">${esc(h.text)}</div>`;
+      doneList.appendChild(d);
+    });
+  }
+
+  archList.innerHTML = '';
+  if (!archItems.length) {
+    archList.innerHTML = '<p class="history-empty">nenhuma ainda.</p>';
+  } else {
+    archItems.slice().reverse().forEach((h, i) => {
+      const d = document.createElement('div');
+      d.className = 'history-card';
+      d.style.animationDelay = (i * 20) + 'ms';
+      d.innerHTML = `<span class="history-tag archived-tag">arquivada</span><div class="history-card-text">${esc(h.text)}</div><button class="btn-flip" data-action="restore" data-id="${h.id}" style="flex-shrink:0;margin-top:1px">restaurar</button>`;
+      archList.appendChild(d);
+    });
+  }
+
+  updateCoinDisplays();
+}
+
+// ── DASHBOARD RENDER ────────────────────────────────────────
+function renderDash() {
+  const allCreated = stats.created || 0;
+  const tasksDone  = history.filter(h => h.status === 'done' && h.type === 'tarefa').length;
+  const ideasDone  = history.filter(h => h.status === 'done' && h.type === 'ideia').length;
+  const archived   = history.filter(h => h.status === 'archived').length;
+  const deleted    = stats.deleted || 0;
+  const totalDone  = tasksDone + ideasDone;
+  const active     = entries.filter(e => !e.archived).length;
+  const coinsEarned = allCreated + totalDone * 10;
+
+  const tasksCreated = (stats.tasksCreated || 0);
+  const ideasCreated = (stats.ideasCreated || 0);
+
+  $('d-tasks').textContent    = tasksCreated;
+  $('d-ideas').textContent    = ideasCreated;
+  $('d-done').textContent     = totalDone;
+  $('d-coins').textContent    = coinsEarned;
+  $('d-active').textContent   = active;
+  $('d-archived').textContent = archived;
+  $('d-deleted').textContent  = deleted;
+  $('d-ideas-done').textContent = ideasDone;
+
+  updateCoinDisplays();
+}
+
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.col').forEach(c => c.classList.remove('active'));
+  $('col-' + tab).classList.add('active');
+
+  // show complete-all only on tasks tab
+  const btnCA = $('btn-complete-all');
+  if (tab !== 'tarefas') {
+    btnCA.classList.remove('visible');
+  } else {
+    const incompleteTasks = entries.filter(e => e.type === 'tarefa' && !e.done && !e.archived);
+    btnCA.classList.toggle('visible', incompleteTasks.length > 1);
+  }
+}
+
+// ── EVENTOS ───────────────────────────────────────────────────
+const dumpArea = $('dump-area');
+const btnRel   = $('btn-release');
+let wasEnabled = false;
+
+dumpArea.addEventListener('input', () => {
+  const lines = dumpArea.value.split('\n').filter(l => l.trim().length > 2);
+  const words = dumpArea.value.trim().split(/\s+/).filter(Boolean).length;
+  $('line-count').textContent = words ? `${lines.length||1} linha${lines.length!==1?'s':''}` : '–';
+  const shouldEnable = words > 0;
+  if (shouldEnable && !wasEnabled) {
+    btnRel.disabled = false;
+    btnRel.classList.add('enabled-just');
+    btnRel.addEventListener('animationend', () => btnRel.classList.remove('enabled-just'), { once: true });
+  } else if (!shouldEnable) {
+    btnRel.disabled = true;
+  }
+  wasEnabled = shouldEnable;
+});
+
+// ripple no botão soltar
+btnRel.addEventListener('click', function(e) {
+  if (this.disabled) return;
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const rect = this.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+  this.appendChild(r);
+  r.addEventListener('animationend', () => r.remove());
+
+  const raw = dumpArea.value.trim();
+  if (!raw) return;
+  const now = Date.now();
+  const fresh = splitThoughts(raw).map((text, i) => ({
+    id: now + i, text, type: classify(text), done: false, ts: now,
+  }));
+  entries = [...fresh, ...entries];
+
+  // Update stats
+  stats.created = (stats.created || 0) + fresh.length;
+  stats.tasksCreated = (stats.tasksCreated || 0) + fresh.filter(f => f.type === 'tarefa').length;
+  stats.ideasCreated = (stats.ideasCreated || 0) + fresh.filter(f => f.type === 'ideia').length;
+  saveStats(stats);
+
+  animateCoin();
+
+  save(entries);
+  dumpArea.value = '';
+  wasEnabled = false;
+  btnRel.disabled = true;
+  $('line-count').textContent = '–';
+  render();
+  switchTab('tarefas');
+  show('results');
+});
+
+// FAB
+$('fab-new').addEventListener('click', () => {
+  show('dump');
+  setTimeout(() => dumpArea.focus(), 80);
+});
+
+// Nav buttons
+$('btn-history').addEventListener('click', () => { prevScreen = 'results'; renderHistory(); show('history'); });
+$('btn-dash').addEventListener('click',    () => { prevScreen = 'results'; renderDash();   show('dash'); });
+$('back-history').addEventListener('click', () => show(prevScreen));
+$('back-dash').addEventListener('click',    () => show(prevScreen));
+
+// Wordmarks as home link
+['wm-dump','wm-results','wm-history','wm-dash'].forEach(id => {
+  $(id).addEventListener('click', () => {
+    if (entries.length) { render(); show('results'); } else show('dump');
+  });
+});
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+// Complete all tasks
+$('btn-complete-all').addEventListener('click', () => {
+  const incompleteTasks = entries.filter(e => e.type === 'tarefa' && !e.done && !e.archived);
+  if (!incompleteTasks.length) return;
+
+  incompleteTasks.forEach(en => { en.done = true; });
+  save(entries);
+  playCheck();
+
+  // Move all to history after animation
+  setTimeout(() => {
+    const nowDone = entries.filter(e => e.type === 'tarefa' && e.done);
+    nowDone.forEach(en => {
+      history.push({ id: en.id, text: en.text, type: en.type, status: 'done', ts: Date.now() });
+    });
+    entries = entries.filter(e => !(e.type === 'tarefa' && e.done));
+    save(entries);
+    saveHist(history);
+    animateCoin();
+    render();
+    toast(`${nowDone.length} tarefas concluídas ✓`);
+  }, 380);
+});
+
+// Coin tooltip
+let coinTipTimer;
+document.querySelectorAll('.coin-balance').forEach(el => {
+  el.addEventListener('click', () => {
+    const tip = $('coin-tip');
+    tip.classList.toggle('show');
+    clearTimeout(coinTipTimer);
+    if (tip.classList.contains('show')) {
+      coinTipTimer = setTimeout(() => tip.classList.remove('show'), 2800);
+    }
+  });
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.coin-balance')) $('coin-tip').classList.remove('show');
+});
+
+// delegação de cliques
+document.addEventListener('click', e => {
+  const { action, id } = e.target.dataset;
+  if (!action) return;
+  const nid = Number(id);
+
+  // TOGGLE (check/uncheck tarefa)
+  if (action === 'toggle') {
+    const en = entries.find(x => x.id === nid);
+    if (!en) return;
+    const checking = !en.done;
+    en.done = checking;
+
+    if (checking) {
+      playCheck();
+      // Move to history after animation
+      setTimeout(() => {
+        history.push({ id: en.id, text: en.text, type: en.type, status: 'done', ts: Date.now() });
+        entries = entries.filter(x => x.id !== nid);
+        save(entries);
+        saveHist(history);
+        animateCoin();
+        render();
+      }, 420);
+    } else {
+      save(entries);
+      playUncheck();
+      render();
+      setTimeout(() => {
+        const cb = document.querySelector(`[data-action="toggle"][data-id="${nid}"]`);
+        if (cb) { cb.classList.add('bounce'); cb.addEventListener('animationend', () => cb.classList.remove('bounce'), { once: true }); }
+      }, 10);
+    }
+  }
+
+  // IDEA DONE (marcar ideia como realizada)
+  if (action === 'idea-done') {
+    const cardEl = e.target.closest('.card');
+    const en = entries.find(x => x.id === nid);
+    if (!en || !cardEl) return;
+    cardEl.classList.add('removing');
+    cardEl.addEventListener('animationend', () => {
+      history.push({ id: en.id, text: en.text, type: 'ideia', status: 'done', ts: Date.now() });
+      entries = entries.filter(x => x.id !== nid);
+      save(entries);
+      saveHist(history);
+      animateCoin();
+      render();
+      toast('ideia marcada como realizada ✓');
+    }, { once: true });
+  }
+
+  // IDEA ARCHIVE
+  if (action === 'idea-archive') {
+    const cardEl = e.target.closest('.card');
+    const en = entries.find(x => x.id === nid);
+    if (!en || !cardEl) return;
+    cardEl.classList.add('removing');
+    cardEl.addEventListener('animationend', () => {
+      history.push({ id: en.id, text: en.text, type: 'ideia', status: 'archived', ts: Date.now() });
+      entries = entries.filter(x => x.id !== nid);
+      save(entries);
+      saveHist(history);
+      render();
+      toast('ideia arquivada');
+    }, { once: true });
+  }
+
+  // RESTORE (devolver ideia arquivada para ativa)
+  if (action === 'restore') {
+    const hItem = history.find(x => x.id === nid);
+    if (!hItem) return;
+    const cardEl = e.target.closest('.history-card');
+    if (cardEl) {
+      cardEl.style.transition = 'opacity .2s';
+      cardEl.style.opacity = '0';
+      setTimeout(() => {
+        entries.unshift({ id: hItem.id, text: hItem.text, type: hItem.type, done: false, ts: hItem.ts });
+        history = history.filter(x => x.id !== nid);
+        save(entries);
+        saveHist(history);
+        renderHistory();
+        toast('ideia restaurada ✓');
+      }, 200);
+    }
+  }
+
+  // FLIP (mudar tipo)
+  if (action === 'flip') {
+    const cardEl = e.target.closest('.card');
+    const en = entries.find(x => x.id === nid);
+    if (!en || !cardEl) return;
+    cardEl.classList.add('flipping');
+    setTimeout(() => {
+      en.type = en.type === 'tarefa' ? 'ideia' : 'tarefa';
+      if (en.type === 'ideia') en.done = false;
+      save(entries);
+      render();
+      toast(`movido para ${en.type === 'tarefa' ? 'tarefas' : 'ideias'}`);
+    }, 140);
+  }
+
+  // DEL (remover card)
+  if (action === 'del') {
+    const cardEl = e.target.closest('.card');
+    if (!cardEl) return;
+    cardEl.classList.add('removing');
+    cardEl.addEventListener('animationend', () => {
+      entries = entries.filter(x => x.id !== nid);
+      stats.deleted = (stats.deleted || 0) + 1;
+      save(entries);
+      saveStats(stats);
+      render();
+      toast('removido');
+    }, { once: true });
+  }
+});
+
+// ── HELPERS ───────────────────────────────────────────────────
+function show(name) {
+  const cur = document.querySelector('.screen.active');
+  const fab = $('fab-new');
+
+  if (cur && !cur.id.includes(name)) {
+    cur.classList.add('leaving');
+    cur.addEventListener('animationend', () => {
+      cur.classList.remove('active','leaving');
+      const next = $('screen-' + name);
+      next.classList.add('active');
+      fab.classList.toggle('visible', name !== 'dump');
+    }, { once: true });
+  } else if (!cur) {
+    $('screen-' + name).classList.add('active');
+    fab.classList.toggle('visible', name !== 'dump');
+  }
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// Collapse sections in history
+['history-done-section','history-arch-section'].forEach(id => {
+  $(id).querySelector('.history-section-label').addEventListener('click', () => {
+    $(id).classList.toggle('collapsed');
+  });
+});
+
+// ── INIT ──────────────────────────────────────────────────────
+if (entries.length) { render(); show('results'); }
+else show('dump');
+</script>
+</body>
+</html>
